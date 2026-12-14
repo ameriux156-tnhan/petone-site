@@ -2102,8 +2102,8 @@ function renderCheckout() {
                     </div>
                     <div style="flex:1;min-width:190px;line-height:1.65;font-size:13.5px;">
                       <div><strong>Chủ tài khoản:</strong> CÔNG TY TNHH PETONE</div>
-                      <div><strong>Số tài khoản:</strong> 1900 6868 8888</div>
-                      <div><strong>Ngân hàng:</strong> MB Bank</div>
+                      <div><strong>Số tài khoản:</strong> 24515062004</div>
+                      <div><strong>Ngân hàng:</strong> TP Bank</div>
                     </div>
                   </div>
                 </div>` : ""}
