@@ -4251,7 +4251,9 @@ function openLookupSampleOrder() {
 function renderLookup() {
   const lk = state.lookup;
   const isOrder = lk.tab === "order";
+  const isOtpStep = lk.step === "otp" && !lk.verified;
   const hasMatch = lk.verified && (lk.phone.startsWith("0900") || lk.code.includes("882104"));
+
   return `
     <div class="container" style="padding-top:12px;">
       <div class="breadcrumb"><a href="#home" onclick="navigate('home');return false;">Trang chủ</a> / <span>Tra cứu</span></div>
@@ -4261,21 +4263,45 @@ function renderLookup() {
           <h1 class="page-hero-title">Theo dõi hành trình cùng PetOne</h1>
           <p class="muted" style="margin-bottom:20px;">Nhập số điện thoại (10 số, bắt đầu bằng 0) đã sử dụng khi mua hàng hoặc đặt lịch để tra cứu thông tin của bạn.</p>
           <div class="tabs-row">
-            <button type="button" class="tab-pill ${isOrder ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="state.lookup.tab='order';state.lookup.error='';render()">${svgIcon("package", 14)} Tra cứu đơn hàng</button>
-            <button type="button" class="tab-pill ${!isOrder ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="state.lookup.tab='booking';state.lookup.error='';render()">${svgIcon("heart", 14)} Tra cứu lịch chăm sóc</button>
+            <button type="button" class="tab-pill ${isOrder ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="state.lookup.tab='order';state.lookup.error='';state.lookup.step='phone';render()">${svgIcon("package", 14)} Tra cứu đơn hàng</button>
+            <button type="button" class="tab-pill ${!isOrder ? "active" : ""}" style="display:inline-flex;align-items:center;gap:6px;" onclick="state.lookup.tab='booking';state.lookup.error='';state.lookup.step='phone';render()">${svgIcon("heart", 14)} Tra cứu lịch chăm sóc</button>
           </div>
+
           <form onsubmit="submitLookup(event)">
-            <div class="field"><label>${isOrder ? "Mã đơn hàng" : "Mã lịch hẹn"} (Không bắt buộc)</label><input value="${escapeHtml(lk.code)}" oninput="state.lookup.code=this.value" placeholder="Ví dụ: PO-882104" /></div>
-            <div class="field">
-              <label>Số điện thoại đã dùng * (10 số, bắt đầu bằng 0)</label>
-              <input id="lookup-phone-input" type="tel" maxlength="10" inputmode="numeric"
-                     class="${lk.error ? "input-error" : ""}"
-                     value="${escapeHtml(lk.phone)}"
-                     oninput="state.lookup.phone=sanitizeVnPhoneInput(this.value);this.value=state.lookup.phone;state.lookup.error='';this.classList.remove('input-error')"
-                     placeholder="0900000000 (nhập 0900000000 để xem đơn mẫu)" />
-              ${lk.error ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(lk.error)}</div>` : ""}
-            </div>
-            <button type="submit" class="btn btn-orange btn-full">${lk.verified ? "Tra cứu theo mã" : "Gửi mã xác minh"}</button>
+            ${
+              isOtpStep
+                ? `
+                  <div class="field">
+                    <label>Mã xác minh OTP 6 chữ số (đã gửi tới ${escapeHtml(lk.phone)} — thử nghiệm dùng 123456)</label>
+                    <input id="lookup-otp-input" type="text" maxlength="6" inputmode="numeric"
+                           class="${lk.error ? "input-error" : ""}"
+                           value="${escapeHtml(lk.otp || "")}"
+                           oninput="state.lookup.otp=this.value.replace(/\\D/g,'').slice(0,6);this.value=state.lookup.otp;state.lookup.error='';this.classList.remove('input-error')"
+                           placeholder="123456" />
+                    ${lk.error ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(lk.error)}</div>` : ""}
+                  </div>
+                  <button type="submit" class="btn btn-orange btn-full">Xác nhận OTP & tra cứu</button>
+                  <div style="text-align:center;margin-top:10px;">
+                    <button type="button" class="btn btn-ghost" onclick="state.lookup.step='phone';state.lookup.error='';state.lookup.otp='';render()">← Đổi số điện thoại</button>
+                  </div>
+                `
+                : `
+                  <div class="field">
+                    <label>${isOrder ? "Mã đơn hàng" : "Mã lịch hẹn"} (Không bắt buộc)</label>
+                    <input value="${escapeHtml(lk.code)}" oninput="state.lookup.code=this.value;if(state.lookup.verified){state.lookup.verified=false;state.lookup.step='phone';}" placeholder="Ví dụ: PO-882104" />
+                  </div>
+                  <div class="field">
+                    <label>Số điện thoại đã dùng * (10 số, bắt đầu bằng 0)</label>
+                    <input id="lookup-phone-input" type="tel" maxlength="10" inputmode="numeric"
+                           class="${lk.error ? "input-error" : ""}"
+                           value="${escapeHtml(lk.phone)}"
+                           oninput="const prev=state.lookup.phone;state.lookup.phone=sanitizeVnPhoneInput(this.value);this.value=state.lookup.phone;if(state.lookup.phone!==prev){state.lookup.verified=false;state.lookup.step='phone';}state.lookup.error='';this.classList.remove('input-error')"
+                           placeholder="0900000000 (nhập 0900000000 để xem đơn mẫu)" />
+                    ${lk.error ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(lk.error)}</div>` : ""}
+                  </div>
+                  <button type="submit" class="btn btn-orange btn-full">${lk.verified ? "Tra cứu theo mã" : "Gửi mã xác minh"}</button>
+                `
+            }
           </form>
 
           ${lk.verified ? `
@@ -4285,7 +4311,8 @@ function renderLookup() {
               ${hasMatch ? `
                 <div class="option-card selected" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
                   <div><strong>${isOrder ? "#PO-882104 · Pate cá ngừ mềm mịn" : "#PC-2408-0930 · Tắm spa thư giãn"}</strong><div class="muted" style="font-size:13px;">${isOrder ? "Trạng thái: Đang giao" : "09:30 · Thứ Bảy, 24/08"}</div></div>
-<button class="btn btn-blue btn-sm" onclick="${isOrder ? "openLookupSampleOrder()" : "navigate('booking-detail')"}">Xem chi tiết</button>                </div>` : `
+                  <button class="btn btn-blue btn-sm" onclick="${isOrder ? "openLookupSampleOrder()" : "navigate('booking-detail')"}">Xem chi tiết</button>
+                </div>` : `
                 <div style="text-align:center;padding:24px;border:1px dashed var(--border);border-radius:16px;">
                   <h4>Chưa tìm thấy giao dịch phù hợp</h4>
                   <p class="muted" style="font-size:13px;margin:6px 0 14px;">Kiểm tra lại số điện thoại hoặc liên hệ PetOne để được hỗ trợ tra cứu.</p>
@@ -4309,20 +4336,54 @@ function renderLookup() {
 
 function submitLookup(e) {
   if (e && e.preventDefault) e.preventDefault();
+  const lk = state.lookup;
+
+  // Đang ở bước xác nhận mã OTP
+  if (lk.step === "otp" && !lk.verified) {
+    const otpEl = document.getElementById("lookup-otp-input");
+    const otpCode = (otpEl ? otpEl.value : (lk.otp || "")).replace(/\D/g, "").slice(0, 6);
+    lk.otp = otpCode;
+
+    if (otpCode !== "123456") {
+      lk.error = "Mã OTP không đúng (thử nghiệm dùng 123456).";
+      render();
+      document.getElementById("lookup-otp-input")?.focus();
+      return;
+    }
+
+    lk.error = "";
+    lk.step = "phone";
+    lk.otp = "";
+    lk.verified = true;
+    render();
+    return;
+  }
+
+  // Bước kiểm tra số điện thoại
   const phoneEl = document.getElementById("lookup-phone-input");
-  const rawPhone = phoneEl ? phoneEl.value : state.lookup.phone;
+  const rawPhone = phoneEl ? phoneEl.value : lk.phone;
   const check = validateVnPhone(rawPhone);
-  state.lookup.phone = check.digits;
+  lk.phone = check.digits;
   if (!check.valid) {
-    state.lookup.verified = false;
-    state.lookup.error = check.message;
+    lk.verified = false;
+    lk.step = "phone";
+    lk.error = check.message;
     render();
     document.getElementById("lookup-phone-input")?.focus();
     return;
   }
-  state.lookup.error = "";
-  state.lookup.verified = true;
+
+  lk.error = "";
+  if (lk.verified) {
+    // Đã xác minh số này rồi thì tra cứu trực tiếp theo mã/SĐT mới nhập
+    render();
+    return;
+  }
+
+  lk.step = "otp";
+  lk.otp = "";
   render();
+  document.getElementById("lookup-otp-input")?.focus();
 }
 
 function saveAccountProfile() {
