@@ -388,6 +388,14 @@ button { cursor: pointer; border: none; background: none; }
     object-position: center top;
   }
 }
+/* Chỉ áp cho tablet khi màn hình nằm trong khoảng 768px - 1024px */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .hero-img,
+  .about-story-img,
+  .about-vision-img {
+    object-position: center top;
+  }
+}
 /* --- RESPONSIVE: MOBILE (<= 768px) --- */
 @media (max-width: 768px) {
   .topbar-inner { flex-direction: column; text-align: center; font-size: 11px; gap: 2px; }
