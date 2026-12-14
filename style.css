@@ -967,3 +967,97 @@ textarea,
   border-radius: 999px;
   display: block;
 }
+/* Tối ưu giao diện tablet (768px - 1024px) xếp dọc gọn như mobile */
+@media (max-width: 1024px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .container,
+  .topbar-inner,
+  .header-inner,
+  .site-header,
+  .site-footer,
+  .footer-inner {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Thanh tab điều hướng / tài khoản: xếp lưới hoặc cuộn mượt, không tràn mép */
+  .account-tabs,
+  .profile-tabs,
+  .nav-pills,
+  [class*="tab-list"],
+  [class*="account-nav"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .account-tabs a,
+  .account-tabs button,
+  .profile-tabs a,
+  .profile-tabs button,
+  [class*="tab-list"] > * {
+    flex: 1 1 calc(33.333% - 8px);
+    min-width: 120px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  /* Form thông tin cá nhân: ép về 1 cột dọc, label nằm trên input */
+  .form-row,
+  .form-grid,
+  .profile-form-grid,
+  .account-form .row {
+    display: grid;
+    grid-template-columns: 1fr !important;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .form-group,
+  .field-group,
+  .form-row > *,
+  .form-grid > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea,
+  input,
+  select,
+  textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Footer xanh: phủ kín 100% chiều ngang và xếp cột dọc */
+  footer,
+  .footer,
+  .site-footer {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .footer-grid,
+  .footer-columns,
+  .footer-content {
+    display: grid;
+    grid-template-columns: 1fr !important;
+    gap: 20px;
+    width: 100%;
+  }
+}
