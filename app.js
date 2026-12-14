@@ -689,6 +689,8 @@ function renderAuthModal() {
   const box = document.getElementById("auth-modal-content");
   if (!box) return;
   const isPwd = state.authMode === "password";
+  const isOtpStep = !isPwd && state.authStep === "otp";
+
   box.innerHTML = `
     <div class="auth-modal-grid">
       <div class="auth-visual">
@@ -703,25 +705,45 @@ function renderAuthModal() {
       <div class="auth-form">
         <button type="button" class="modal-close" onclick="closeAuthModal()">${svgIcon("close")}</button>
         <span class="eyebrow">TÀI KHOẢN PETONE</span>
-        <h2 style="font-size:28px;font-weight:900;margin-bottom:8px;">${isPwd ? "Đăng nhập bằng mật khẩu" : "Tiếp tục với số điện thoại"}</h2>
+        <h2 style="font-size:28px;font-weight:900;margin-bottom:8px;">${isPwd ? "Đăng nhập bằng mật khẩu" : isOtpStep ? "Nhập mã xác minh OTP" : "Tiếp tục với số điện thoại"}</h2>
         <p class="muted" style="font-size:14px;margin-bottom:22px;">
-          ${isPwd ? "Dành cho thành viên đã tạo mật khẩu trong tài khoản." : "PetOne sẽ gửi mã xác minh 6 chữ số. Số mới sẽ được hướng dẫn tạo tài khoản sau khi xác minh."}
+          ${isPwd ? "Dành cho thành viên đã tạo mật khẩu trong tài khoản." : isOtpStep ? `Đã gửi mã xác minh 6 số tới ${escapeHtml(state.authPhone || "")}.` : "PetOne sẽ gửi mã xác minh 6 chữ số. Số mới sẽ được hướng dẫn tạo tài khoản sau khi xác minh."}
         </p>
         <form onsubmit="submitAuth(event)">
-          <div class="field">
-            <label>Số điện thoại (10 số, bắt đầu bằng 0)</label>
-            <input id="auth-phone-input" type="tel" maxlength="10" inputmode="numeric"
-                   class="${state.authError ? "input-error" : ""}"
-                   placeholder="0901234567"
-                   value="${escapeHtml(state.authPhone || "")}"
-                   oninput="state.authPhone=sanitizeVnPhoneInput(this.value);this.value=state.authPhone;state.authError='';this.classList.remove('input-error')" />
-            ${state.authError ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(state.authError)}</div>` : ""}
-          </div>
-          ${isPwd ? `<div class="field"><label>Mật khẩu</label><input type="password" required placeholder="Nhập mật khẩu" value="12345678" /></div>` : ""}
-          <button type="submit" class="btn btn-orange btn-full" style="margin-top:8px;">${isPwd ? "Đăng nhập" : "Tiếp tục"}</button>
+          ${
+            isOtpStep
+              ? `
+                <div class="field">
+                  <label>Mã OTP (6 chữ số — dùng 123456 để thử)</label>
+                  <input id="auth-otp-input" type="text" maxlength="6" inputmode="numeric"
+                         class="${state.authError ? "input-error" : ""}"
+                         placeholder="123456"
+                         value="${escapeHtml(state.authOtp || "")}"
+                         oninput="state.authOtp=this.value.replace(/\\D/g,'').slice(0,6);this.value=state.authOtp;state.authError='';this.classList.remove('input-error')" />
+                  ${state.authError ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(state.authError)}</div>` : ""}
+                </div>
+                <button type="submit" class="btn btn-orange btn-full" style="margin-top:8px;">Xác nhận OTP</button>
+                <div style="text-align:center;margin-top:12px;">
+                  <button type="button" class="btn btn-ghost" onclick="state.authStep='phone';state.authError='';state.authOtp='';renderAuthModal()">Đổi số điện thoại</button>
+                </div>
+              `
+              : `
+                <div class="field">
+                  <label>Số điện thoại (10 số, bắt đầu bằng 0)</label>
+                  <input id="auth-phone-input" type="tel" maxlength="10" inputmode="numeric"
+                         class="${state.authError ? "input-error" : ""}"
+                         placeholder="0901234567"
+                         value="${escapeHtml(state.authPhone || "")}"
+                         oninput="state.authPhone=sanitizeVnPhoneInput(this.value);this.value=state.authPhone;state.authError='';this.classList.remove('input-error')" />
+                  ${state.authError ? `<div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:5px;">${escapeHtml(state.authError)}</div>` : ""}
+                </div>
+                ${isPwd ? `<div class="field"><label>Mật khẩu</label><input type="password" required placeholder="Nhập mật khẩu" value="12345678" /></div>` : ""}
+                <button type="submit" class="btn btn-orange btn-full" style="margin-top:8px;">${isPwd ? "Đăng nhập" : "Tiếp tục"}</button>
+              `
+          }
         </form>
         <div style="text-align:center;margin-top:16px;">
-          <button type="button" class="btn btn-ghost" onclick="openAuthModal('${isPwd ? "otp" : "password"}')">
+          <button type="button" class="btn btn-ghost" onclick="state.authStep='phone';state.authError='';openAuthModal('${isPwd ? "otp" : "password"}')">
             ${isPwd ? `${svgIcon("phone")} Đăng nhập bằng OTP` : `${svgIcon("lock")} Đăng nhập bằng mật khẩu`}
           </button>
         </div>
@@ -734,6 +756,31 @@ function renderAuthModal() {
 
 function submitAuth(e) {
   if (e && e.preventDefault) e.preventDefault();
+  const isPwd = state.authMode === "password";
+
+  // Đang ở bước xác minh mã OTP (chỉ áp dụng khi đăng nhập bằng OTP)
+  if (!isPwd && state.authStep === "otp") {
+    const otpEl = document.getElementById("auth-otp-input");
+    const otpCode = (otpEl ? otpEl.value : (state.authOtp || "")).replace(/\D/g, "").slice(0, 6);
+    state.authOtp = otpCode;
+
+    if (otpCode !== "123456") {
+      state.authError = "Mã OTP không đúng (thử nghiệm dùng 123456).";
+      renderAuthModal();
+      document.getElementById("auth-otp-input")?.focus();
+      return;
+    }
+
+    state.authError = "";
+    state.authStep = "phone";
+    state.authOtp = "";
+    switchDemoRole("member-saved");
+    closeAuthModal();
+    if (state.page === "home") navigate("account");
+    return;
+  }
+
+  // Bước nhập số điện thoại (hoặc đăng nhập mật khẩu)
   const phoneEl = document.getElementById("auth-phone-input");
   const rawPhone = phoneEl ? phoneEl.value : state.authPhone;
   const check = validateVnPhone(rawPhone);
@@ -744,8 +791,20 @@ function submitAuth(e) {
     document.getElementById("auth-phone-input")?.focus();
     return;
   }
+
   state.authPhone = check.digits;
   state.authError = "";
+
+  // Nếu ở chế độ OTP: chuyển sang bước nhập mã 6 số thay vì đóng modal ngay
+  if (!isPwd) {
+    state.authStep = "otp";
+    state.authOtp = "";
+    renderAuthModal();
+    document.getElementById("auth-otp-input")?.focus();
+    return;
+  }
+
+  // Chế độ đăng nhập mật khẩu giữ nguyên luồng vào thẳng tài khoản
   switchDemoRole("member-saved");
   closeAuthModal();
   if (state.page === "home") navigate("account");
