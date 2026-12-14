@@ -1103,40 +1103,30 @@ textarea,
   }
 }
 @media (max-width: 1024px) {
-  [ten-class-dong-tick],
-  .notification-item,
-  .check-row,
-  .checkbox-item,
-  .form-check {
+  label.filter-check {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 10px !important;
     width: 100% !important;
+    max-width: 100% !important;
     grid-template-columns: none !important;
+    box-sizing: border-box;
   }
 
-  [ten-class-dong-tick] input[type="checkbox"],
-  .notification-item input[type="checkbox"],
-  .check-row input[type="checkbox"],
-  .checkbox-item input[type="checkbox"],
-  .form-check input[type="checkbox"] {
+  label.filter-check input[type="checkbox"] {
     flex: 0 0 auto !important;
     width: 18px !important;
     height: 18px !important;
     margin: 0 !important;
   }
 
-  [ten-class-dong-tick] span,
-  [ten-class-dong-tick] label,
-  .notification-item span,
-  .check-row span,
-  .checkbox-item span,
-  .form-check span {
+  label.filter-check > :not(input[type="checkbox"]) {
     flex: 1 1 auto !important;
+    min-width: 0 !important;
     width: auto !important;
-    max-width: none !important;
+    max-width: 100% !important;
     text-align: left !important;
     line-height: 1.4 !important;
   }
