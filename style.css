@@ -367,6 +367,15 @@ button { cursor: pointer; border: none; background: none; }
     object-position: center top;
   }
 }
+@media (max-width: 1024px) {
+  .hero-img,
+  main img,
+  section img,
+  article img,
+  .card img {
+    object-position: center top;
+  }
+}
 /* --- RESPONSIVE: MOBILE (<= 768px) --- */
 @media (max-width: 768px) {
   .topbar-inner { flex-direction: column; text-align: center; font-size: 11px; gap: 2px; }
